@@ -159,6 +159,7 @@ ORANGE, INK = "#E8751A", "#592E12"
 SKY, WHITE, CREAM = "#4FB3E8", "#FFFFFF", "#FFF4DC"
 SKIN, HAIR, DIRT, DIRT_D = "#E0A36A", "#6B3A1E", "#A86A3A", "#7A4522"
 GOLD, WOOD, WOOD_D = "#F2C14E", "#B0682F", "#7C431C"
+TEAL_D = "#2D8C9C"
 
 
 # ---------- 아이콘 ----------
@@ -234,9 +235,51 @@ def icon_chest():
     sphere((0, -0.68, -0.15), (0.06, 0.03, 0.06), INK)
 
 
+# ---------- 설정 화면 아이콘 ----------
+STONE, STONE_D = "#B9AD96", "#857A66"
+
+
+def icon_set_gear():
+    # 원시 시대 느낌: 돌로 깎은 톱니바퀴
+    cyl((0, 0, 0), 0.72, 0.36, STONE, rot=FACE, bevel=0.1)
+    for i in range(8):
+        a = i * 45
+        rad = math.radians(a)
+        box((0.82 * math.cos(rad), 0, 0.82 * math.sin(rad)), (0.17, 0.17, 0.2), STONE, rot=(0, -a, 0), bevel=0.07)
+    cyl((0, -0.12, 0), 0.3, 0.2, STONE_D, rot=FACE, bevel=0.06)
+    cyl((0, -0.2, 0), 0.16, 0.12, INK, rot=FACE, bevel=0.04)
+
+
+def icon_set_music():
+    sphere((-0.3, 0, -0.55), (0.34, 0.24, 0.27), ORANGE)
+    box((-0.02, 0, 0.05), (0.07, 0.07, 0.62), ORANGE, bevel=0.04)
+    box((0.22, 0, 0.55), (0.26, 0.07, 0.12), ORANGE, rot=(0, -30, 0), bevel=0.05)
+
+
+def icon_set_sound():
+    box((-0.6, 0, 0), (0.2, 0.22, 0.26), TEAL_D, bevel=0.07)
+    cone((-0.32, 0, 0), 0.55, 0.55, SKY, rot=(0, -90, 0))
+    for k, rr in enumerate((0.42, 0.72)):
+        for a in (-35, -12, 12, 35):
+            rad = math.radians(a)
+            box((-0.05 + rr * math.cos(rad), -0.05, rr * math.sin(rad)), (0.05, 0.05, 0.11 + 0.03 * k), SKY,
+                rot=(0, -a, 0), bevel=0.035)
+
+
+def icon_set_vibrate():
+    box((0, 0, 0), (0.42, 0.1, 0.75), INK, rot=(0, 12, 0), bevel=0.1)
+    box((0.0, -0.11, 0.02), (0.33, 0.02, 0.6), CREAM, rot=(0, 12, 0), bevel=0.04)
+    for sx in (-1, 1):
+        for k in range(2):
+            box((sx * (0.68 + 0.18 * k), -0.05, 0.05 + 0.1 * k * sx), (0.045, 0.05, 0.22 - 0.05 * k), ORANGE,
+                rot=(0, 12, 0), bevel=0.03)
+
+
 ICONS = {
     "check": icon_check, "m_far": icon_m_far, "m_roll": icon_m_roll, "m_high": icon_m_high,
     "m_tap": icon_m_tap, "m_perfect": icon_m_perfect, "chest": icon_chest,
+    "set_gear": icon_set_gear, "set_music": icon_set_music, "set_sound": icon_set_sound,
+    "set_vibrate": icon_set_vibrate,
 }
 
 for name, build in ICONS.items():

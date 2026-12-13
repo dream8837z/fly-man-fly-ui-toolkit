@@ -44,23 +44,23 @@ namespace FlyManFly
 
         // ---------- 효과음 ----------
         /// 추천 매핑(들어 보고 바꿀 것). 같은 이름 뒤 _000.._002 변형이 있는 것은 무작위로 고른다.
+        /// 원시 시대·점토 톤에 맞춰 버튼은 전자음 대신 나무 두드리는 소리를 쓴다.
         public static class Sfx
         {
-            public const string Click = "click_002";
-            public const string Select = "select_001";
-            public const string Open = "open_001";
-            public const string Close = "close_001";
-            public const string Error = "error_004";
-            public const string Tick = "tick_001";        // 숫자 올라갈 때
-            public const string Pop = "pluck_001";         // 칩·배지 튀어나올 때
-            public const string Coin = "glass_002";
+            public const string Click = "impactWood_light";   // + 변형: 버튼
+            public const string Open = "drop_002";            // 패널 열기
+            public const string Close = "drop_001";           // 패널 닫기
+            public const string Error = "error_004";          // 코인 부족 등
+            public const string Tick = "tick_001";             // 숫자 올라갈 때
+            public const string Pop = "pluck_001";             // 칩·배지 튀어나올 때
+            public const string Coin = "impactBell_heavy";   // + 변형, 작게(0.4) 쓰기 권장
             public const string MissionDone = "confirmation_002";
             public const string Chest = "jingles_PIZZI01";
             public const string Record = "jingles_PIZZI07";
             public const string Land = "impactSoft_heavy";      // + 변형
             public const string Roll = "footstep_grass";        // + 변형
             public const string Crash = "impactPunch_medium";   // + 변형
-            public const string Bounce = "impactWood_light";    // + 변형
+            public const string Bounce = "impactPlank_medium"; // + 변형
         }
 
         const int Voices = 8;
@@ -68,11 +68,6 @@ namespace FlyManFly
         static int nextVoice;
         static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
 
-        public static bool SoundOn
-        {
-            get => PlayerPrefs.GetInt("ui_sfx", 1) == 1;
-            set => PlayerPrefs.SetInt("ui_sfx", value ? 1 : 0);
-        }
 
         static AudioClip Clip(string name)
         {
@@ -94,7 +89,8 @@ namespace FlyManFly
         /// 효과음 재생. pitchJitter만큼 음높이를 흔들어 반복음이 덜 거슬리게 한다.
         public static void Play(string name, float volume = 1f, float pitchJitter = 0.05f)
         {
-            if (!SoundOn) return;
+            float vol = volume * GameSettings.SfxVolume;
+            if (vol <= 0.001f) return;
             var clip = Clip(name);
             if (clip == null) return;
             if (voices == null)
@@ -112,15 +108,68 @@ namespace FlyManFly
             var src = voices[nextVoice];
             nextVoice = (nextVoice + 1) % Voices;
             src.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
-            src.PlayOneShot(clip, volume);
+            src.PlayOneShot(clip, vol);
+        }
+
+        // ---------- 배경음악 ----------
+        static AudioSource bgmA, bgmB;
+        static string bgmName;
+        static float bgmFade = 1f, bgmFadeStart;
+        const float BgmFadeTime = 0.8f;
+
+        /// Resources/Bgm/{name} 을 반복 재생한다. 다른 곡이 나오고 있으면 0.8초 동안 교차한다.
+        /// 곡 파일이 없으면 아무것도 하지 않는다(BGM 후보는 README 참고, 들어 보고 고를 것).
+        public static void PlayBgm(string name)
+        {
+            if (name == bgmName) return;
+            var clip = Resources.Load<AudioClip>("Bgm/" + name);
+            if (clip == null) return;
+            EnsureBgm();
+            var t = bgmA; bgmA = bgmB; bgmB = t;      // A = 새 곡, B = 나가는 곡
+            bgmA.clip = clip;
+            bgmA.volume = 0f;
+            bgmA.Play();
+            bgmName = name;
+            bgmFadeStart = Time.unscaledTime;
+            bgmFade = 0f;
+        }
+
+        public static void StopBgm()
+        {
+            if (bgmA != null) bgmA.Stop();
+            if (bgmB != null) bgmB.Stop();
+            bgmName = null;
+        }
+
+        static void EnsureBgm()
+        {
+            if (bgmA != null) return;
+            var go = new GameObject("UiKitBgm");
+            Object.DontDestroyOnLoad(go);
+            bgmA = go.AddComponent<AudioSource>();
+            bgmB = go.AddComponent<AudioSource>();
+            foreach (var s in new[] { bgmA, bgmB }) { s.loop = true; s.playOnAwake = false; s.spatialBlend = 0f; }
+            go.AddComponent<BgmPump>();
+            GameSettings.Changed += UpdateBgmVolume;
+        }
+
+        static void UpdateBgmVolume()
+        {
+            if (bgmA == null) return;
+            bgmFade = Mathf.Clamp01((Time.unscaledTime - bgmFadeStart) / BgmFadeTime);
+            float v = GameSettings.BgmVolume;
+            bgmA.volume = v * bgmFade;
+            bgmB.volume = v * (1f - bgmFade);
+            if (bgmFade >= 1f && bgmB.isPlaying) bgmB.Stop();
+        }
+
+        /// 교차 재생 동안만 매 프레임 음량을 맞춘다.
+        class BgmPump : MonoBehaviour
+        {
+            void Update() { if (bgmFade < 1f || (bgmB != null && bgmB.isPlaying)) UpdateBgmVolume(); }
         }
 
         // ---------- 진동 ----------
-        public static bool HapticOn
-        {
-            get => PlayerPrefs.GetInt("ui_haptic", 1) == 1;
-            set => PlayerPrefs.SetInt("ui_haptic", value ? 1 : 0);
-        }
 
         public static void HapticLight() => Vibrate(12, 60);
         public static void HapticMedium() => Vibrate(25, 140);
@@ -130,7 +179,7 @@ namespace FlyManFly
         /// iOS까지 섬세한 진동이 필요하면 Nice Vibrations(MIT)를 설치하고 이 함수 안만 바꾼다.
         public static void Vibrate(long ms, int amplitude)
         {
-            if (!HapticOn) return;
+            if (!GameSettings.Haptic) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
