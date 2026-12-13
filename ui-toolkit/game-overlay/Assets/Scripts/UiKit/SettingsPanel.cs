@@ -4,13 +4,57 @@ namespace FlyManFly
 {
     /// 설정 화면(OnGUI, 가로 720 기준 좌표). 다른 스크립트의 그리기 함수에 기대지 않는다.
     ///
-    /// Game.cs에 붙이는 곳은 세 군데:
-    ///   1) OnGUI 맨 끝:            SettingsPanel.Draw();
-    ///   2) 조준 화면 오른쪽 위 등:   if (SettingsPanel.GearButton(new Rect(636, 18, 68, 68))) SettingsPanel.Open();
+    /// 창은 스스로 만든 전용 오브젝트가 맨 위에 그리고, 열려 있는 동안 터치를 모두 가져간다
+    /// (OnGUI는 먼저 그린 버튼이 입력을 먼저 받으므로, Game.cs 안에서 그리면 뒤의 버튼이 눌린다).
+    ///
+    /// Game.cs에 붙이는 곳은 두 군데:
+    ///   1) 조준 화면 오른쪽 위 등:   if (SettingsPanel.GearButton(new Rect(636, 18 + UiKit.SafeTop, 68, 68))) SettingsPanel.Open();
     ///      (GUI.matrix가 720 기준으로 맞춰진 상태에서 부른다)
-    ///   3) 화면 터치로 발사·조작하는 곳: if (SettingsPanel.IsOpen) return;
+    ///   2) 화면 터치로 당기기·발사하는 곳 맨 앞: if (SettingsPanel.BlocksTouch(Input.mousePosition)) return;
+    ///      (창이 열려 있을 때, 톱니를 누를 때, 창을 닫은 직후 0.25초 동안 true)
     public static class SettingsPanel
     {
+        static Host host;
+        static Rect gearScreen;
+        static int gearFrame = -100;
+        static float closedAt = -10f;
+        static bool downOutside;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Spawn()
+        {
+            if (host != null) return;
+            var go = new GameObject("SettingsPanel");
+            Object.DontDestroyOnLoad(go);
+            host = go.AddComponent<Host>();
+        }
+
+        /// 맨 위에 그리고(GUI.depth가 낮을수록 위, 입력도 먼저 받음), 열려 있으면 터치를 모두 소비한다.
+        class Host : MonoBehaviour
+        {
+            void OnGUI()
+            {
+                GUI.depth = -1000;
+                if (!IsOpen) return;
+                var e = Event.current;
+                // 안드로이드 뒤로 가기 = Escape
+                if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { Close(); e.Use(); return; }
+                Draw();
+                if (IsOpen && (e.isMouse || e.type == EventType.ScrollWheel)) e.Use();
+            }
+
+            void OnApplicationPause(bool paused) { if (paused) GameSettings.Save(); }
+            void OnApplicationQuit() => GameSettings.Save();
+        }
+
+        /// 게임 쪽 터치 처리를 막아야 하면 true. pointer는 Input.mousePosition(왼쪽 아래 원점, 화면 픽셀).
+        public static bool BlocksTouch(Vector2 pointer)
+        {
+            if (IsOpen || Time.unscaledTime - closedAt < 0.25f) return true;
+            if (Time.frameCount - gearFrame > 2) return false; // 톱니가 지금 화면에 없음
+            return gearScreen.Contains(new Vector2(pointer.x, Screen.height - pointer.y));
+        }
+
         public static bool IsOpen { get; private set; }
         public static string VersionText = "v" + Application.version;
 
@@ -38,6 +82,7 @@ namespace FlyManFly
             IsOpen = false;
             dragging = -1;
             Time.timeScale = savedTimeScale;
+            closedAt = Time.unscaledTime;
             GameSettings.Save();
             UiKit.Play(UiKit.Sfx.Close, 0.8f);
         }
@@ -45,6 +90,11 @@ namespace FlyManFly
         /// 톱니 버튼. 눌린 프레임에 true.
         public static bool GearButton(Rect r)
         {
+            // 화면 좌표로 기억해 두었다가 BlocksTouch에서 쓴다(손가락 오차로 8px 여유)
+            Vector3 a = GUI.matrix.MultiplyPoint3x4(new Vector3(r.xMin, r.yMin, 0f));
+            Vector3 b = GUI.matrix.MultiplyPoint3x4(new Vector3(r.xMax, r.yMax, 0f));
+            gearScreen = Rect.MinMaxRect(a.x - 8f, a.y - 8f, b.x + 8f, b.y + 8f);
+            gearFrame = Time.frameCount;
             if (!UiKit.DrawIcon(r, "set_gear"))
             {
                 Round(r, CreamDark, r.height * 0.5f);
@@ -53,14 +103,12 @@ namespace FlyManFly
             return Tap(r);
         }
 
-        public static void Draw()
+        static void Draw()
         {
-            if (!IsOpen) return;
             var keepMatrix = GUI.matrix;
             var keepColor = GUI.color;
             float scale = Screen.width / 720f, h = Screen.height / scale;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            GUI.depth = -100;
 
             // 뒤를 어둡게: 바깥을 누르면 닫힌다
             GUI.color = Dim;
@@ -68,13 +116,15 @@ namespace FlyManFly
             GUI.color = Color.white;
 
             const float W = 620f, H = 820f;
-            var panel = new Rect((720 - W) * 0.5f, Mathf.Max(20f, (h - H) * 0.5f), W, H);
+            float top = UiKit.SafeTop + 20f;
+            var panel = new Rect((720 - W) * 0.5f, Mathf.Max(top, (h - H) * 0.5f), W, H);
             float pop = GameSettings.ReduceMotion ? 1f : UiKit.PopIn(openedAt, 0.22f, 1.04f);
             UiKit.Scaled(panel, pop, () => DrawPanel(panel));
 
-            // 패널 바깥 탭 → 닫기 (패널 안 이벤트는 위에서 이미 사용됨)
+            // 패널 바깥을 눌렀다 뗐을 때만 닫기(안에서 누르고 밖에서 떼면 닫지 않음)
             var e = Event.current;
-            if (e.type == EventType.MouseUp && dragging < 0 && !panel.Contains(e.mousePosition)) { Close(); e.Use(); }
+            if (e.type == EventType.MouseDown) downOutside = !panel.Contains(e.mousePosition);
+            if (e.type == EventType.MouseUp && dragging < 0 && downOutside && !panel.Contains(e.mousePosition)) { downOutside = false; Close(); e.Use(); }
 
             GUI.matrix = keepMatrix;
             GUI.color = keepColor;

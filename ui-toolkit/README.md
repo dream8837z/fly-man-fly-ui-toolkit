@@ -54,21 +54,23 @@ Tribal Hangout · Bamboo Blitz · Your Average Jungle Day · Tribal(Of Far Diffe
 | 처음 값으로 / 확인 | 확인은 엄지가 닿는 아래쪽 큰 초록 버튼. 패널 밖을 눌러도 닫힘 | — | T3 |
 
 - 설정은 게임이 시작될 때 자동으로 불러와 적용됩니다(`RuntimeInitializeOnLoadMethod`). 씬에 아무것도 붙이지 않아도 됩니다.
-- 설정 창이 열려 있는 동안 게임 시간이 멈추고(`Time.timeScale = 0`), 닫으면 원래 값으로 돌아갑니다. 닫을 때 저장합니다.
+- 설정 창이 열려 있는 동안 게임 시간이 멈추고(`Time.timeScale = 0`), 닫으면 원래 값으로 돌아갑니다. 닫을 때, 앱이 백그라운드로 갈 때, 종료할 때 저장합니다.
+- 창은 UiKit이 스스로 만든 오브젝트가 **맨 위(`GUI.depth = -1000`)** 에 그리고, 열려 있는 동안 터치를 모두 가져갑니다. 그래서 창 뒤의 게임 버튼이 같이 눌리지 않습니다.
+- 안드로이드 뒤로 가기 키로 닫힙니다. 노치·상태바 높이(`UiKit.SafeTop`)만큼 내려서 그립니다.
 - 1080 화면 + 글자 크게: `preview/settings_1080_bigtext.png` — 넘치는 곳 없음.
 
-### Game.cs에 붙이는 세 줄 (지금 코드는 건드리지 않음)
+### Game.cs에 붙이는 두 줄 (지금 코드는 건드리지 않음)
 
 ```csharp
-// 1) OnGUI 맨 끝 — 다른 화면 위에 그려지게
-SettingsPanel.Draw();
+// 1) 조준 화면 오른쪽 위(720 기준 GUI.matrix 상태에서). 노치만큼 내림
+if (SettingsPanel.GearButton(new Rect(636, 18 + UiKit.SafeTop, 68, 68))) SettingsPanel.Open();
 
-// 2) 조준 화면 오른쪽 위(720 기준 GUI.matrix 상태에서)
-if (SettingsPanel.GearButton(new Rect(636, 18, 68, 68))) SettingsPanel.Open();
-
-// 3) 화면 터치로 당기기·조작하는 곳 맨 앞 — 설정 창이 떠 있으면 게임 입력 무시
-if (SettingsPanel.IsOpen) return;
+// 2) 화면 터치로 당기기·발사하는 곳 맨 앞
+//    (창이 열려 있을 때, 톱니를 누르는 손가락, 창을 닫은 직후 0.25초 → 게임 입력 무시)
+if (SettingsPanel.BlocksTouch(Input.mousePosition)) return;
 ```
+
+주의: 자동 데모·배속처럼 게임이 **매 프레임 `Time.timeScale`을 직접 넣는 코드**가 있으면 창을 열어도 게임이 멈추지 않습니다. 그런 곳은 `if (!SettingsPanel.IsOpen)` 안으로 넣어 주세요.
 
 추가로 반영할 곳(선택):
 - 글자 크기: `Text(rect, str, size, ...)` 안에서 `size = Mathf.RoundToInt(size * GameSettings.TextScale)`

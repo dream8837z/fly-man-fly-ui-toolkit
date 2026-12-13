@@ -180,6 +180,11 @@ namespace FlyManFly
         public static void Vibrate(long ms, int amplitude)
         {
             if (!GameSettings.Haptic) return;
+#if UNITY_ANDROID
+            // Unity는 스크립트에 Handheld.Vibrate 참조가 있을 때만 VIBRATE 권한을 매니페스트에 넣는다.
+            // 권한이 없으면 아래 호출이 보안 예외로 조용히 실패하므로, 실행되지 않는 참조를 남겨 둔다.
+            if (neverTrue) Handheld.Vibrate();
+#endif
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
@@ -201,6 +206,17 @@ namespace FlyManFly
             catch (System.Exception) { /* 진동 없는 기기 */ }
 #endif
         }
+
+#if UNITY_ANDROID
+        static readonly bool neverTrue = System.DateTime.Now.Year < 2000;
+#endif
+
+        // ---------- 안전 영역(노치·상태바) ----------
+        /// 화면 위쪽에서 피해야 할 높이(가로 720 기준 단위). 노치 없는 기기는 0.
+        public static float SafeTop => (Screen.height - Screen.safeArea.yMax) * 720f / Mathf.Max(1, Screen.width);
+
+        /// 화면 아래쪽에서 피해야 할 높이(홈 표시줄 등, 720 기준 단위).
+        public static float SafeBottom => Screen.safeArea.yMin * 720f / Mathf.Max(1, Screen.width);
 
         // ---------- 움직임(OnGUI용) ----------
         public static float EaseOutBack(float t, float s = 1.70158f)
