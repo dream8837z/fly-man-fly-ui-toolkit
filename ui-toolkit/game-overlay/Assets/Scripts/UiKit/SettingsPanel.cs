@@ -12,7 +12,7 @@ namespace FlyManFly
     ///      (GUI.matrix가 720 기준으로 맞춰진 상태에서 부른다)
     ///   2) 화면 터치로 당기기·발사하는 곳 맨 앞: if (SettingsPanel.BlocksTouch(Input.mousePosition)) return;
     ///      (창이 열려 있을 때, 톱니를 누를 때, 창을 닫은 직후 0.25초, 시작 화면·상자 화면이 떠 있을 때 true)
-    public static class SettingsPanel
+    public static partial class SettingsPanel
     {
         static Host host;
         static Rect gearScreen;
@@ -38,7 +38,7 @@ namespace FlyManFly
                 if (!IsOpen) return;
                 var e = Event.current;
                 // 안드로이드 뒤로 가기 = Escape
-                if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { Close(); e.Use(); return; }
+                if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { if (page != Page.Main) OpenPage(page == Page.License ? Page.Credits : Page.Main); else Close(); e.Use(); return; }
                 Draw();
                 if (IsOpen && (e.isMouse || e.type == EventType.ScrollWheel)) e.Use();
             }
@@ -71,6 +71,7 @@ namespace FlyManFly
         {
             if (IsOpen) return;
             IsOpen = true;
+            page = Page.Main;
             openedAt = Time.unscaledTime;
             savedTimeScale = Time.timeScale;
             Time.timeScale = 0f; // 비행 중에 열어도 멈춘다
@@ -116,11 +117,11 @@ namespace FlyManFly
             GUI.DrawTexture(new Rect(0, 0, 720, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            const float W = 620f, H = 820f;
+            const float W = 620f, H = 850f;
             float top = UiKit.SafeTop + 20f;
             var panel = new Rect((720 - W) * 0.5f, Mathf.Max(top, (h - H) * 0.5f), W, H);
             float pop = GameSettings.ReduceMotion ? 1f : UiKit.PopIn(openedAt, 0.22f, 1.04f);
-            UiKit.Scaled(panel, pop, () => DrawPanel(panel));
+            UiKit.Scaled(panel, pop, () => { if (page == Page.Main) DrawPanel(panel); else DrawCredits(panel); });
 
             // 패널 바깥을 눌렀다 뗐을 때만 닫기(안에서 누르고 밖에서 떼면 닫지 않음)
             var e = Event.current;
@@ -178,19 +179,24 @@ namespace FlyManFly
                 GameSettings.SetReduceMotion(!GameSettings.ReduceMotion);
 
             // 아래: 엄지가 닿는 곳에 큰 확인 버튼
-            var reset = new Rect(left, p.yMax - 122, 190, 76);
+            var reset = new Rect(left, p.yMax - 140, 190, 76);
             Round(new Rect(reset.x, reset.y + 6, reset.width, reset.height), Hex("B9A988"), 38);
             Round(reset, Off, 38);
             Label(reset, "처음 값으로", Mathf.RoundToInt(22 * ts), Ink, TextAnchor.MiddleCenter);
             if (Tap(reset)) { GameSettings.ResetDefaults(); UiKit.Play(UiKit.Sfx.Click); }
 
-            var ok = new Rect(left + 206, p.yMax - 122, right - left - 206, 76);
+            var ok = new Rect(left + 206, p.yMax - 140, right - left - 206, 76);
             Round(new Rect(ok.x, ok.y + 6, ok.width, ok.height), GreenDark, 38);
             Round(ok, Green, 38);
             Label(ok, "확인", Mathf.RoundToInt(32 * ts), Color.white, TextAnchor.MiddleCenter, true);
             if (Tap(ok)) Close();
 
-            Label(new Rect(p.x, p.yMax - 40, p.width - 30, 28), VersionText, 18, new Color(Ink.r, Ink.g, Ink.b, 0.5f), TextAnchor.MiddleRight);
+            Label(new Rect(p.x, p.yMax - 52, p.width - 36, 44), VersionText, 18, new Color(Ink.r, Ink.g, Ink.b, 0.5f), TextAnchor.MiddleRight);
+            // 만든 사람들·라이선스·개인정보(출시 전 필수 정보). 손가락이 닿게 44px 높이
+            var info = new Rect(left - 8, p.yMax - 54, 260, 46);
+            Label(info, "만든 사람들, 라이선스", Mathf.RoundToInt(20 * ts), Teal, TextAnchor.MiddleLeft, true);
+            Round(new Rect(info.x + 8, info.yMax - 10, 206 * ts, 3), new Color(Teal.r, Teal.g, Teal.b, 0.6f), 1.5f);
+            if (Tap(info)) { OpenPage(Page.Credits); UiKit.Play(UiKit.Sfx.Click); }
         }
 
         static void SliderRow(int id, ref float y, float left, float right, string icon, string label, float value, bool muted, float ts)

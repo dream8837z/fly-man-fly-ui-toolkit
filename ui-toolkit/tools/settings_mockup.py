@@ -21,11 +21,12 @@ def lab(x, y, w, h, text, size, color, anchor='c', bold=False):
     bw = d.textlength(text, font=f); a, b = f.getmetrics()
     tx = x + (w - bw) / 2 if anchor == 'c' else (x if anchor == 'l' else x + w - bw)
     d.text((tx, y + (h - (a + b)) / 2), text, font=f, fill=color)
+    return bw
 def icon(name, x, y, s):
     p = os.path.join(root, 'Icons', name + '.png')
     if os.path.exists(p):
         ic = Image.open(p).convert('RGBA').resize((s, s), Image.LANCZOS); im.paste(ic, (int(x), int(y)), ic)
-W, PH = 620, 820; px = (720 - W) / 2; py = max(20, (H - PH) / 2)
+W, PH = 620, 850; px = (720 - W) / 2; py = max(20, (H - PH) / 2)
 rnd(px, py + 10, W, PH, CreamDark, 40); rnd(px, py, W, PH, Cream, 40)
 lab(px, py + 26, W, 56, "설정", 44 * ts, Ink, bold=True)
 rnd(px + W - 86, py + 22, 64, 64, CreamDark, 32); lab(px + W - 86, py + 22, 64, 64, "X", 30, Ink, bold=True)
@@ -54,10 +55,12 @@ rnd(sx, y + 14, 300, 58, CreamDark, 29); rnd(sx + 152, y + 18, 144, 50, Teal, 25
 lab(sx + 4, y + 18, 144, 50, "절전 30", 22 * ts, Ink); lab(sx + 152, y + 18, 144, 50, "부드럽게 60", 22 * ts, (255, 255, 255)); y += 92
 toggle(y, None, "글자 크게", big); y += 92
 toggle(y, None, "흔들림, 번쩍임 줄이기", False); y += 92
-ry = py + PH - 122
+ry = py + PH - 140
 rnd(left, ry + 6, 190, 76, hexc("B9A988"), 38); rnd(left, ry, 190, 76, Off, 38); lab(left, ry, 190, 76, "처음 값으로", 22 * ts, Ink)
 okw = right - left - 206
 rnd(left + 206, ry + 6, okw, 76, GreenDark, 38); rnd(left + 206, ry, okw, 76, Green, 38); lab(left + 206, ry, okw, 76, "확인", 32 * ts, (255, 255, 255), bold=True)
-lab(px, py + PH - 40, W - 30, 28, "v1.0.0", 18, (172, 150, 136), 'r')
+lab(px, py + PH - 52, W - 36, 44, "v1.0.0", 18, (172, 150, 136), 'r')
+bw_ = lab(left - 8, py + PH - 54, 260, 46, "만든 사람들, 라이선스", 20 * ts, Teal, 'l', True)
+d.rounded_rectangle([left, py + PH - 18, left + 206 * ts, py + PH - 15], radius=1, fill=Teal)
 im.save(out)
 print(out, im.size, "panel bottom", py + PH, "rows end", y)

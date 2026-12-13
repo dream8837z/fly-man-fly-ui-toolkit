@@ -146,6 +146,39 @@ MissionUi.Toast("m_roll", "미션 완료!", "한 번에 580m 구르기");
 
 아이콘·제목 그림은 압축 없음, 밉맵 끔, 투명 처리로 자동 설정되어 작게 그려도 또렷합니다. 효과음은 모노·미리 풀기, BGM은 스트리밍으로 설정됩니다. 예전에 넣은 파일은 해당 폴더를 오른쪽 클릭 › Reimport 하면 적용됩니다.
 
+## 3-6. 만든 사람들 · 라이선스 · 개인정보 — 설정 창 안
+
+![만든 사람들 · 라이선스 전문 · 첫 판 안내](preview/credits_hint.png)
+
+- 설정 창 왼쪽 아래 **"만든 사람들, 라이선스"** 를 누르면 같은 창 안에서 쪽이 바뀝니다. 붙일 코드는 없습니다.
+  - 글꼴 2종과 Kenney의 저작권 표시가 나옵니다.
+  - **"라이선스 전문"** 은 OFL 원문을 손가락으로 끌어 읽는 화면입니다. 글꼴을 게임에 넣어 배포할 때는 저작권 표시와 라이선스 전문을 사용자가 볼 수 있어야 해서 넣었습니다.
+  - 안드로이드 뒤로 가기는 한 쪽씩 돌아갑니다.
+- 출시 전에 채울 값(Game.cs의 `Awake`). 비워 두면 그 버튼이 나오지 않습니다:
+  ```csharp
+  SettingsPanel.PrivacyUrl = "https://…/privacy";  // 개인정보 처리방침
+  SettingsPanel.SupportUrl = "https://…";          // 문의하기
+  SettingsPanel.MadeBy = "만든 사람 이름";
+  ```
+- 설정 창 높이가 820에서 850으로 늘었습니다. 720×1080 + 글자 크게에서도 넘치지 않습니다(시안 확인).
+
+## 3-7. 첫 판 손가락 안내 — `TutorialHint.cs`
+
+처음 2판 동안만 점토 손가락이 조작을 보여 줍니다(T1: 10초 안에 조작을 알게). Game.cs의 OnGUI에서 720 기준 상태로 부릅니다.
+
+```csharp
+// 조준 화면: 손가락이 눌러서 아래로 끄는 동작을 되풀이(좌표는 게임 화면에 맞게)
+if (TutorialHint.Want("aim")) TutorialHint.Drag(new Vector2(360, 900), new Vector2(360, 1080), "아래로 끌었다가 놓으면 날아가요!");
+// 발사한 순간
+TutorialHint.Done("aim");
+// 구르는 동안 / 처음 버둥 탭
+if (TutorialHint.Want("flail")) TutorialHint.Tap(new Vector2(360, 900), "톡톡 누르면 더 굴러가요!");
+TutorialHint.Done("flail");
+```
+
+- 문장과 끄는 방향은 **추측입니다.** 실제 조작(당기는 방향, 버둥 방식)에 맞게 고쳐 주세요.
+- `Done`이 2번 불리면 다시 나오지 않습니다(`TutorialHint.TimesToShow`). 다시 보이게 하려면 `TutorialHint.ResetAll()`.
+
 ## 4. 폴더 구조
 
 ```
@@ -156,14 +189,15 @@ ui-toolkit/
   blender/title_art.py     ← 시작 화면 그림 4장 + 돌 돈·열린 상자 아이콘
   tools/settings_mockup.py ← 설정 화면 시안(코드와 같은 좌표·색·글꼴)
   tools/screens_mockup.py  ← 시작 화면·미션·상자 시안
-  preview/                 ← icons, fonts, settings_*, screens.png, start_1280.png
-  game-overlay/Assets/     ← 게임의 Assets 폴더에 그대로 겹쳐 넣는 내용 (129개, 6.0MB)
-    Resources/Icons/     check, m_far, m_roll, m_high, m_tap, m_perfect, chest, chest_open, coin, set_gear, set_music, set_sound, set_vibrate
+  preview/                 ← icons, fonts, settings_*, screens.png, start_1280.png, credits_hint.png
+  game-overlay/Assets/     ← 게임의 Assets 폴더에 그대로 겹쳐 넣는 내용 (132개, 6.1MB)
+    Resources/Icons/     check, m_far, m_roll, m_high, m_tap, m_perfect, chest, chest_open, coin, finger, set_gear, set_music, set_sound, set_vibrate
     Resources/Title/     title_logo, title_man, title_ground, title_cloud
     Resources/Fonts/     Jua-Regular.ttf, BlackHanSans-Regular.ttf (+ OFL)
     Resources/Sfx/       41개 (+ License-Kenney.txt)
     Resources/Particles/ 52개 (+ License-Kenney.txt)
-    Scripts/UiKit/       UiKit.cs, UiDraw.cs, GameSettings.cs, SettingsPanel.cs, LoadingScreen.cs, GameSfx.cs, MissionUi.cs
+    Scripts/UiKit/       UiKit.cs, UiDraw.cs, GameSettings.cs, SettingsPanel.cs, SettingsPanel.Credits.cs,
+                         LoadingScreen.cs, GameSfx.cs, MissionUi.cs, TutorialHint.cs
     Scripts/UiKit/Editor/UiKitImport.cs
 ```
 
@@ -175,7 +209,7 @@ ui-toolkit/
    git checkout origin/claude/practical-planck-8ufpmj -- ui-toolkit
    ```
 2. 미리 보기: `powershell -ExecutionPolicy Bypass -File .\ui-toolkit\apply.ps1 -WhatIf`
-   예상 결과(처음 붙일 때): `복사 예정 : 129 개, 새것으로 바꿈: 0 개, 내용이 달라 건너뜀: 0 개`
+   예상 결과(처음 붙일 때): `복사 예정 : 132 개, 새것으로 바꿈: 0 개, 내용이 달라 건너뜀: 0 개`
    - **예전 툴킷을 이미 붙였다면** `-Update -WhatIf`로 바뀔 파일을 확인한 뒤 `-Update`로 실행합니다.
    - 바꾸기 전 파일은 게임 폴더의 `.uikit-backup\<시각>\`에 보관됩니다. 툴킷에 없는 파일은 건드리지 않습니다.
 3. 실행: `powershell -ExecutionPolicy Bypass -File .\ui-toolkit\apply.ps1`
@@ -189,15 +223,16 @@ ui-toolkit/
 
 | 항목 | 결과 | 근거 |
 |---|---|---|
-| 스크립트 7개 컴파일 | 확인(제한적) | `UnityEngine.Modules 2021.3.33` 참조 어셈블리로 `dotnet build` 오류 0·경고 0, 안드로이드 분기도 같음. `Handheld`는 참조 DLL에 없어 검사용 대역을 씀. **Unity 6000.7에서는 미확인** |
+| 스크립트 9개 컴파일 | 확인(제한적) | `UnityEngine.Modules 2021.3.33` 참조 어셈블리로 `dotnet build` 오류 0·경고 0, 안드로이드 분기도 같음. `Handheld`는 참조 DLL에 없어 검사용 대역을 씀. **Unity 6000.7에서는 미확인** |
 | 에디터 스크립트(UiKitImport) | 미확인 | UnityEditor 참조 DLL을 구하지 못해, 쓰는 API 모양만 흉내 낸 대역으로 문법만 확인 |
 | 자원 이름 | 확인 | `UiKit.Sfx` 21개 이름, 코드가 부르는 아이콘·파티클·제목 그림이 모두 `Resources`에 있음 |
 | 시작 화면·미션·상자 배치 | 확인(시안) | 같은 수치로 720×1280, 720×1600(노치 60) 시안. 회색 연기 구름 → 점토 구름, 상자 뚜껑, 보상 줄 간격을 고침. **실제 Unity 화면·움직임은 미확인** |
+| 만든 사람들·안내 배치 | 확인(시안) | 720×1280·720×1080, 글자 크게에서 글이 버튼과 29px 떨어짐(처음엔 2px 겹쳐서 줄 간격을 줄임). **손가락 움직임은 미확인** |
 | 바람 소리 | 미확인 | 코드로 만든 잡음이라 들어 보지 못함 |
 | apply.ps1 -Update | 확인(제한적) | PowerShell 7.7.1: 예전 툴킷 + 사용자 수정이 있는 가짜 게임 폴더에서, 바뀐 3개만 백업 후 교체, 다시 실행 시 0개 |
 | 설정 화면 배치 | 확인(시안) | 같은 수치로 그린 720×1280 시안과 720×1080 + 글자 크게 시안. 시안에서 찾은 `·` 빠짐, 100일 때 숫자 가림, 빈 공간을 고침. **실제 Unity 화면은 미확인** |
 | 터치 입력(끌기·누르기) | 미확인 | OnGUI 마우스 이벤트로 구현. 실제 기기 확인 필요 |
-| apply.ps1 | 확인(제한적) | PowerShell 7.7.1에서 빈 폴더에 129개 복사, 다시 실행해도 중복 없음. Windows PowerShell 5.1은 미확인 |
+| apply.ps1 | 확인(제한적) | PowerShell 7.7.1에서 빈 폴더에 132개 복사, 다시 실행해도 중복 없음. Windows PowerShell 5.1은 미확인 |
 | 효과음 청취 | 미확인 | 소리를 들을 수 없음 |
 
 ## 7. 라이선스

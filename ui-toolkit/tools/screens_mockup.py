@@ -1,6 +1,6 @@
 """LoadingScreen.cs / MissionUi.cs 와 같은 좌표·색·글꼴로 화면 시안을 그린다(Unity 없이 확인용).
 python screens_mockup.py <출력폴더> [화면높이=1280] [노치높이(720 기준)=0]
-만드는 것: loading.png(불러오는 중 62%), start.png(눌러서 시작), missions.png(카드 3종 + 알림), chest.png(상자 열림)"""
+만드는 것: loading, start, missions(카드 3종 + 알림), chest, credits(만든 사람들), credits_big(글자 크게), license, hint(첫 판 손가락 안내)"""
 import math
 import os
 import sys
@@ -211,6 +211,104 @@ def chest():
     c.label(170, by, 380, 96, "받기", 38, (255, 255, 255), bold=True)
     return c
 
+
+def panel_base(title, ts=1.0):
+    c = Canvas()
+    for y in range(H):
+        k = y / H
+        c.d.line([(0, y), (720, y)], fill=(int(120 + 90 * k), int(190 - 40 * k), int(235 - 150 * k)))
+    c.im.alpha_composite(Image.new('RGBA', (720, H), (31, 15, 5, 140)))
+    W_, PH = 620, 850
+    px, py = 50, max(TOP + 20, (H - PH) / 2)
+    c.rnd(px, py + 10, W_, PH, C['CreamDark'], 40)
+    c.rnd(px, py, W_, PH, C['Cream'], 40)
+    c.label(px, py + 26, W_, 56, title, 40 * ts, C['Ink'], bold=True)
+    c.rnd(px + W_ - 86, py + 22, 64, 64, C['CreamDark'], 32)
+    c.label(px + W_ - 86, py + 22, 64, 64, "X", 30, C['Ink'], bold=True)
+    return c, px, py, W_, PH
+
+
+def credits(ts=1.0, privacy=True):
+    c, px, py, W_, PH = panel_base("만든 사람들", ts)
+    left, right = px + 40, px + W_ - 40
+    y = py + 104
+    size = round(20 * ts)
+    lh = size * 1.3
+    faded = (120, 95, 80)
+    items = [("게임", ["Fly, Man, Fly"], C['Ink']),
+             ("글꼴", ["주아(Jua)", "Copyright 2018 The Jua Project Authors", "SIL Open Font License 1.1"], faded),
+             ("", ["검은고딕(Black Han Sans)", "Copyright 2015 The Black Han Sans Project Authors", "SIL Open Font License 1.1"], faded),
+             ("효과음, 파티클", ["Kenney (www.kenney.nl)", "CC0 1.0"], faded),
+             ("만든 도구", ["Unity, Blender"], faded)]
+    widest = 0
+    for head, lines, col in items:
+        if head:
+            c.label(left, y, right - left, 34, head, round(22 * ts), C['Teal'], 'l', True)
+            y += 34
+        for ln in lines:
+            widest = max(widest, c.label(left, y, right - left, lh, ln, size, col, 'l'))
+            y += lh
+        y += 10
+    by = py + PH - 140
+    c.slab(left, by, 170, 76, C['CreamDark'], (185, 169, 136), 38, 6)
+    c.label(left, by, 170, 76, "뒤로", round(26 * ts), C['Ink'], bold=True)
+    bx = left + 186
+    bw = right - bx
+    ly = by - 92 if privacy else by
+    c.slab(bx, ly, bw, 76, C['Teal'], hexc("2D8C9C"), 38, 6)
+    c.label(bx, ly, bw, 76, "라이선스 전문", round(24 * ts), (255, 255, 255), bold=True)
+    if privacy:
+        c.slab(bx, by, bw, 76, C['Green'], C['GreenDark'], 38, 6)
+        c.label(bx, by, bw, 76, "개인정보 처리방침", round(24 * ts), (255, 255, 255), bold=True)
+    print("credits: text bottom", round(y), "buttons top", ly, "widest line", round(widest), "of", right - left)
+    return c
+
+
+def license_page():
+    c, px, py, W_, PH = panel_base("라이선스 전문")
+    left, right = px + 40, px + W_ - 40
+    body = (left, py + 104, right - left, PH - 104 - 150)
+    lay = Image.new('RGBA', (720, H), (0, 0, 0, 0))
+    ImageDraw.Draw(lay).rounded_rectangle([body[0], body[1], body[0] + body[2], body[1] + body[3]], radius=20, fill=(255, 255, 255, 140))
+    c.im.alpha_composite(lay)
+    txt = open(os.path.join(root, 'Fonts', 'OFL-Jua.txt'), encoding='utf-8').read().strip().splitlines()
+    f = ImageFont.load_default(17)
+    y = body[1] + 10
+    for ln in txt:
+        if y > body[1] + body[3] - 30:
+            break
+        c.d.text((body[0] + 12, y), ln[:62], font=f, fill=C['Ink'])
+        y += 21
+    c.rnd(body[0] + body[2] - 8, body[1], 5, 70, (89, 46, 18), 2)
+    by = py + PH - 140
+    c.slab(left, by, 170, 76, C['CreamDark'], (185, 169, 136), 38, 6)
+    c.label(left, by, 170, 76, "뒤로", 26, C['Ink'], bold=True)
+    return c
+
+
+def hint():
+    c = sky_bg()
+    frm, to = (360, 760), (360, 940)
+    k = 0.7  # 끄는 중간
+    tip = (frm[0], frm[1] + (to[1] - frm[1]) * k)
+    for i in range(8):
+        p = (frm[0], frm[1] + (to[1] - frm[1]) * i / 7)
+        c.d.ellipse([p[0] - 7, p[1] - 7, p[0] + 7, p[1] + 7], fill=(230, 245, 252))
+    c.d.ellipse([frm[0] - 40, frm[1] - 40, frm[0] + 40, frm[1] + 40], outline=(255, 255, 255), width=3)
+    S = 170
+    c.tex('Icons/finger', tip[0] - S * 0.29, tip[1] - S * 0.64, S, S)
+    r = (60, min(to[1] + 70, H - 90), 600, 64)
+    lay = Image.new('RGBA', (720, H), (0, 0, 0, 0))
+    ImageDraw.Draw(lay).rounded_rectangle([r[0], r[1], r[0] + r[2], r[1] + r[3]], radius=32, fill=(89, 46, 18, 184))
+    c.im.alpha_composite(lay)
+    c.label(*r, "아래로 끌었다가 놓으면 날아가요!", 28, (255, 255, 255), bold=True)
+    return c
+
+
+for name, fn in (("credits", credits), ("credits_big", lambda: credits(1.15)), ("license", license_page), ("hint", hint)):
+    p = os.path.join(out, name + ".png")
+    fn().im.convert('RGB').save(p)
+    print(p)
 
 for name, fn in (("loading", loading), ("start", start), ("missions", missions), ("chest", chest)):
     p = os.path.join(out, name + ".png")

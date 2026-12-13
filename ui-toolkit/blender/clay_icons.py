@@ -5,7 +5,7 @@ PC(Blender 5.3):
 파이썬 bpy 모듈(pip install bpy):
   python clay_icons.py <출력폴더> [크기] [아이콘이름 ...]
 
-아이콘: check, m_far, m_roll, m_high, m_tap, m_perfect, chest
+아이콘: check, m_far, m_roll, m_high, m_tap, m_perfect, chest, finger(첫 판 안내 손)
 색은 위원회 UI/UX 사양(초록 #5CC740, 주황 #E8751A, 하늘 #4FB3E8, 잉크 #592E12)을 따른다.
 """
 import math
@@ -235,6 +235,18 @@ def icon_chest():
     sphere((0, -0.68, -0.15), (0.06, 0.03, 0.06), INK)
 
 
+def icon_finger():
+    """첫 판 안내용 손: 주먹에서 검지가 왼쪽 아래를 가리킨다."""
+    sphere((0.38, 0.05, 0.42), (0.55, 0.42, 0.5), SKIN)                     # 주먹
+    cyl((-0.12, -0.02, -0.08), 0.22, 1.15, SKIN, rot=(0, 45, 0), bevel=0.18)  # 검지
+    sphere((-0.5, -0.02, -0.46), (0.22, 0.22, 0.22), SKIN)                   # 손가락 끝
+    sphere((-0.42, -0.2, -0.36), (0.12, 0.05, 0.14), "#FFE3C8", rough=0.4)   # 손톱
+    torus((-0.05, -0.02, 0.0), 0.22, 0.022, "#C98552", rot=(0, 45 + 90, 0))  # 마디 주름
+    for k in range(3):                                                       # 접은 손가락
+        sphere((0.3 + 0.2 * k, -0.36, 0.12 + 0.08 * k), (0.15, 0.12, 0.14), SKIN)
+    sphere((0.08, -0.3, 0.55), (0.3, 0.15, 0.14), SKIN)                      # 엄지
+
+
 # ---------- 설정 화면 아이콘 ----------
 STONE, STONE_D = "#B9AD96", "#857A66"
 
@@ -277,7 +289,7 @@ def icon_set_vibrate():
 
 ICONS = {
     "check": icon_check, "m_far": icon_m_far, "m_roll": icon_m_roll, "m_high": icon_m_high,
-    "m_tap": icon_m_tap, "m_perfect": icon_m_perfect, "chest": icon_chest,
+    "m_tap": icon_m_tap, "m_perfect": icon_m_perfect, "chest": icon_chest, "finger": icon_finger,
     "set_gear": icon_set_gear, "set_music": icon_set_music, "set_sound": icon_set_sound,
     "set_vibrate": icon_set_vibrate,
 }
