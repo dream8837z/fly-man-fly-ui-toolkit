@@ -11,7 +11,7 @@ namespace FlyManFly
     ///   1) 조준 화면 오른쪽 위 등:   if (SettingsPanel.GearButton(new Rect(636, 18 + UiKit.SafeTop, 68, 68))) SettingsPanel.Open();
     ///      (GUI.matrix가 720 기준으로 맞춰진 상태에서 부른다)
     ///   2) 화면 터치로 당기기·발사하는 곳 맨 앞: if (SettingsPanel.BlocksTouch(Input.mousePosition)) return;
-    ///      (창이 열려 있을 때, 톱니를 누를 때, 창을 닫은 직후 0.25초 동안 true)
+    ///      (창이 열려 있을 때, 톱니를 누를 때, 창을 닫은 직후 0.25초, 시작 화면·상자 화면이 떠 있을 때 true)
     public static class SettingsPanel
     {
         static Host host;
@@ -51,6 +51,7 @@ namespace FlyManFly
         public static bool BlocksTouch(Vector2 pointer)
         {
             if (IsOpen || Time.unscaledTime - closedAt < 0.25f) return true;
+            if (LoadingScreen.IsShowing || MissionUi.IsChestOpen) return true; // 시작 화면·상자 화면
             if (Time.frameCount - gearFrame > 2) return false; // 톱니가 지금 화면에 없음
             return gearScreen.Contains(new Vector2(pointer.x, Screen.height - pointer.y));
         }

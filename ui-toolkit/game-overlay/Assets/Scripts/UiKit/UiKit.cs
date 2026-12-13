@@ -29,7 +29,8 @@ namespace FlyManFly
         /// Resources/Icons/{name}.png. 새 미션 아이콘: check, m_far, m_roll, m_high, m_tap, m_perfect, chest
         public static Texture2D Icon(string name) => Load("Icons/" + name);
 
-        static Texture2D Load(string path)
+        /// Resources/{path}.png 를 한 번만 읽어 둔다. 예: "Title/title_logo"
+        public static Texture2D Load(string path)
         {
             if (!icons.TryGetValue(path, out var t))
             {
@@ -61,6 +62,13 @@ namespace FlyManFly
             public const string Roll = "footstep_grass";        // + 변형
             public const string Crash = "impactPunch_medium";   // + 변형
             public const string Bounce = "impactPlank_medium"; // + 변형
+            public const string Start = "jingles_PIZZI00";      // 시작 화면에서 눌렀을 때
+            public const string Launch = "pluck_002";           // 발사(새총 줄 튕김)
+            public const string Flail = "impactSoft_medium";    // + 변형: 구르며 버둥
+            public const string HardHit = "impactPunch_heavy";  // + 변형: 세게 부딪힘
+            public const string Upgrade = "impactBell_heavy";   // + 변형: 업그레이드 구매(크게)
+            public const string LevelUp = "jingles_PIZZI04";
+            public const string ChestShake = "impactWood_light"; // + 변형
         }
 
         const int Voices = 8;
@@ -87,7 +95,7 @@ namespace FlyManFly
         }
 
         /// 효과음 재생. pitchJitter만큼 음높이를 흔들어 반복음이 덜 거슬리게 한다.
-        public static void Play(string name, float volume = 1f, float pitchJitter = 0.05f)
+        public static void Play(string name, float volume = 1f, float pitchJitter = 0.05f, float pitch = 1f)
         {
             float vol = volume * GameSettings.SfxVolume;
             if (vol <= 0.001f) return;
@@ -107,7 +115,7 @@ namespace FlyManFly
             }
             var src = voices[nextVoice];
             nextVoice = (nextVoice + 1) % Voices;
-            src.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
+            src.pitch = pitch + Random.Range(-pitchJitter, pitchJitter);
             src.PlayOneShot(clip, vol);
         }
 

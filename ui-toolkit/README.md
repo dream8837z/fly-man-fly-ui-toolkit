@@ -77,6 +77,75 @@ if (SettingsPanel.BlocksTouch(Input.mousePosition)) return;
 - 흔들림·섬광: 카메라 흔들림 세기와 섬광 알파에 `* GameSettings.MotionScale`
 - 오른쪽 위에 이미 다른 칩이 있으면 톱니 위치는 화면을 보고 정합니다.
 
+## 3-2. 시작(로딩) 화면 — `LoadingScreen.cs`
+
+![시작 화면 · 미션 · 상자 시안](preview/screens.png)
+
+왼쪽부터 불러오는 중, 눌러서 시작, 미션 카드와 완료 알림, 상자 열기입니다. 코드와 같은 좌표로 그린 시안입니다.
+
+- **붙일 코드 없음.** 앱이 켜지면 씬보다 먼저 스스로 나타납니다(`RuntimeInitializeOnLoadMethod`).
+- 순서:
+  1. 하늘·구름·언덕 위로 원시인이 날아 들어오고, 제목 돌판이 튀어나옵니다.
+  2. 아이콘·글꼴·효과음·파티클을 미리 불러옵니다. 진행 막대에서 돌 돈이 굴러갑니다.
+  3. "눌러서 시작!"을 누르면 징글이 울리고 0.35초 동안 사라집니다.
+- 떠 있는 동안 게임 시간은 멈추고(`timeScale 0`), 터치는 뒤로 새지 않습니다(`BlocksTouch`가 true).
+- 그림 5장은 `blender/title_art.py`로 만든 점토 그림입니다: 제목, 원시인, 언덕, 구름, 그리고 돌 돈·열린 상자 아이콘.
+- 고칠 수 있는 값(Game.cs의 `Awake`에서):
+
+| 값 | 기본 | 설명 |
+|---|---|---|
+| `LoadingScreen.TapToStart` | true | false면 다 불러오는 즉시 닫힘(T1 10초 안 재미) |
+| `LoadingScreen.Tips` | 예시 4줄 | **게임 규칙에 맞게 고칠 것** — 지금 문장은 추측입니다 |
+| `LoadingScreen.ExtraProgress` | 없음 | 게임 쪽 준비 진행(0..1)을 막대에 합침 |
+| `LoadingScreen.Closed` | 없음 | 닫힌 뒤 할 일(첫 BGM, 튜토리얼 등) |
+| `LoadingScreen.TitleBgm` | "title" | `Resources/Bgm/title`을 넣으면 시작 화면에서 재생 |
+
+- Unity 자체 시작 로고: Edit › Project Settings › Player › Splash Image에서 **Show Splash Screen**을 끄면 바로 이 화면이 나옵니다.
+  - Unity 6부터 Personal 요금제도 끌 수 있다고 알려져 있습니다(미확인: PC의 Unity 6000.7에서 메뉴를 확인해 주세요).
+  - 안드로이드는 앱을 켤 때 검은 화면이 잠깐 보일 수 있습니다. 같은 화면의 배경색(Background Color)을 하늘색 `#4FB3E8`로 바꾸면 덜 튑니다.
+
+## 3-3. 효과음 연결 — `GameSfx.cs`
+
+게임에 효과음이 없으니, 한 판 흐름마다 **한 줄씩** 부르면 되게 묶었습니다. 소리 세기·높이·간격·진동은 `GameSfx` 안에서 맞춥니다. 설정 화면의 효과음 음량·음소거·진동을 자동으로 따릅니다.
+
+| 언제 (Game.cs) | 부를 것 | 들리는 것 |
+|---|---|---|
+| 당기는 동안 매 프레임 | `GameSfx.AimPull(힘 0..1)` | 10%마다 '틱', 갈수록 높게. 30%마다 약한 진동 |
+| 초록(완벽) 칸에 들어간 순간 | `GameSfx.AimSweetSpot()` | '퐁' + 진동 |
+| 손을 떼 발사 | `GameSfx.Launch(힘)` | 새총 줄 튕김. 셀수록 낮고 굵게 + 진동 |
+| 나는 동안 매 프레임 | `GameSfx.Flight(속도 0..1)` | 바람 소리(파일 없이 코드로 만듦)가 속도 따라 커짐. 안 부르면 0.2초 안에 사라짐 |
+| 무언가에 튕김 | `GameSfx.Bounce(충격 0..1)` | 나무판 소리 |
+| 땅에 떨어짐 | `GameSfx.Land(충격)` | 털썩. 세게 떨어지면 '쿵'을 겹치고 강한 진동 |
+| 구르는 동안 매 프레임 | `GameSfx.Rolling(속도)` | 풀 밟는 소리, 빠를수록 촘촘하게(초당 최대 9번) |
+| 구르며 버둥 탭 | `GameSfx.Flail()` | 짧은 '퍽' |
+| 멈춤 | `GameSfx.RunEnd()` | 바람 끄기 + 마무리 소리 |
+| 정산 코인·신기록·레벨 업 | `GameSfx.Coin()` / `NewRecord()` / `LevelUp()` | 종 '띵' / 징글 / 징글 |
+| 업그레이드 구매·돈 부족 | `GameSfx.Upgrade()` / `NotEnough()` | 큰 '띵' / 낮은 오류음 |
+| 게임의 기존 버튼 | `GameSfx.Button()` | 나무 두드림 + 약한 진동 |
+
+- 값 인자는 게임 쪽 최댓값으로 나눠 0..1로 넘깁니다. 예: `GameSfx.Flight(rb.velocity.magnitude / maxSpeed)`.
+- 어느 줄에 넣을지는 Game.cs를 봐야 정확합니다(지금 이 세션에서는 못 봄). PC 폴더를 연결해 주시면 제가 넣겠습니다.
+
+## 3-4. 미션 카드 · 완료 알림 · 상자 — `MissionUi.cs`
+
+```csharp
+// 카드(가로 720 기준 GUI.matrix 상태에서). 완료·미수령이면 "받기" 버튼이 나오고 누르면 true
+var v = new MissionView { Icon = "m_roll", Title = "한 번에 580m 구르기", Current = 580, Goal = 580, Unit = "m", Reward = 120, Done = true };
+if (MissionUi.Card(new Rect(40, y, 640, 132), v)) MissionUi.OpenChest(120, () => coins += 120);
+
+// 미션을 끝낸 순간(게임 중 어디서든 한 번): 위에서 내려오는 알림 + 소리·진동
+MissionUi.Toast("m_roll", "미션 완료!", "한 번에 580m 구르기");
+```
+
+- 카드는 세 가지 상태를 가집니다: 진행 중(청록 막대 + 보상 돌 돈), 완료(초록 테두리 + 체크 + "받기" 버튼), 받음(흐리게 + "받음").
+  - 완료는 색만이 아니라 체크와 버튼 글자로도 알립니다(T6 접근성).
+- 상자 화면 순서: 0.9초 흔들림(나무 소리 3번) → 열림(징글, 햇살, 반짝이) → 숫자가 올라감 → "받기".
+  - 떠 있는 동안 게임 터치를 막습니다.
+
+## 3-5. 가져오기 자동 설정 — `Editor/UiKitImport.cs`
+
+아이콘·제목 그림은 압축 없음, 밉맵 끔, 투명 처리로 자동 설정되어 작게 그려도 또렷합니다. 효과음은 모노·미리 풀기, BGM은 스트리밍으로 설정됩니다. 예전에 넣은 파일은 해당 폴더를 오른쪽 클릭 › Reimport 하면 적용됩니다.
+
 ## 4. 폴더 구조
 
 ```
@@ -84,14 +153,18 @@ ui-toolkit/
   README.md                ← 이 문서
   apply.ps1                ← PC에서 한 번 실행하면 게임 Assets로 복사(덮어쓰기 없음)
   blender/clay_icons.py    ← 점토 아이콘 11종 렌더(Blender 5.3 / bpy 5.3.1)
+  blender/title_art.py     ← 시작 화면 그림 4장 + 돌 돈·열린 상자 아이콘
   tools/settings_mockup.py ← 설정 화면 시안(코드와 같은 좌표·색·글꼴)
-  preview/                 ← icons.png, fonts.png, settings_1280.png, settings_1080_bigtext.png
-  game-overlay/Assets/     ← 게임의 Assets 폴더에 그대로 겹쳐 넣는 내용 (118개, 4.9MB)
-    Resources/Icons/     check, m_far, m_roll, m_high, m_tap, m_perfect, chest, set_gear, set_music, set_sound, set_vibrate
+  tools/screens_mockup.py  ← 시작 화면·미션·상자 시안
+  preview/                 ← icons, fonts, settings_*, screens.png, start_1280.png
+  game-overlay/Assets/     ← 게임의 Assets 폴더에 그대로 겹쳐 넣는 내용 (129개, 6.0MB)
+    Resources/Icons/     check, m_far, m_roll, m_high, m_tap, m_perfect, chest, chest_open, coin, set_gear, set_music, set_sound, set_vibrate
+    Resources/Title/     title_logo, title_man, title_ground, title_cloud
     Resources/Fonts/     Jua-Regular.ttf, BlackHanSans-Regular.ttf (+ OFL)
     Resources/Sfx/       41개 (+ License-Kenney.txt)
     Resources/Particles/ 52개 (+ License-Kenney.txt)
-    Scripts/UiKit/       UiKit.cs, GameSettings.cs, SettingsPanel.cs
+    Scripts/UiKit/       UiKit.cs, UiDraw.cs, GameSettings.cs, SettingsPanel.cs, LoadingScreen.cs, GameSfx.cs, MissionUi.cs
+    Scripts/UiKit/Editor/UiKitImport.cs
 ```
 
 ## 5. PC에서 붙이는 방법
@@ -102,10 +175,12 @@ ui-toolkit/
    git checkout origin/claude/practical-planck-8ufpmj -- ui-toolkit
    ```
 2. 미리 보기: `powershell -ExecutionPolicy Bypass -File .\ui-toolkit\apply.ps1 -WhatIf`
-   예상 결과: `복사 예정 : 118 개, 이미 있어 건너뜀: 0 개`
+   예상 결과(처음 붙일 때): `복사 예정 : 129 개, 새것으로 바꿈: 0 개, 내용이 달라 건너뜀: 0 개`
+   - **예전 툴킷을 이미 붙였다면** `-Update -WhatIf`로 바뀔 파일을 확인한 뒤 `-Update`로 실행합니다.
+   - 바꾸기 전 파일은 게임 폴더의 `.uikit-backup\<시각>\`에 보관됩니다. 툴킷에 없는 파일은 건드리지 않습니다.
 3. 실행: `powershell -ExecutionPolicy Bypass -File .\ui-toolkit\apply.ps1`
    (게임 폴더가 다른 곳이면 `-Game "경로\game"`)
-4. Unity를 열어 콘솔 오류를 확인하고, 3절의 세 줄을 Game.cs에 넣습니다.
+4. Unity를 열어 콘솔 오류를 확인하고, 3절의 두 줄을 Game.cs에 넣습니다. 이어서 3-3절 표의 효과음 줄을 넣습니다.
 5. 효과음을 들어 보고 어울리지 않는 것은 `UiKit.Sfx`의 이름을 바꿉니다.
 6. 아이콘을 다시 만들 때:
    `"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P ui-toolkit/blender/clay_icons.py -- game/Assets/Resources/Icons 256 set_gear`
@@ -114,15 +189,19 @@ ui-toolkit/
 
 | 항목 | 결과 | 근거 |
 |---|---|---|
-| 스크립트 3개 컴파일 | 확인(제한적) | `UnityEngine.Modules 2021.3.33` 참조 어셈블리로 `dotnet build` 오류 0, 안드로이드 분기 오류 0. **Unity 6000.7에서는 미확인** |
-| 효과음 연결 | 확인 | `UiKit.Sfx`의 14개 이름이 모두 `Resources/Sfx`에 있음 |
+| 스크립트 7개 컴파일 | 확인(제한적) | `UnityEngine.Modules 2021.3.33` 참조 어셈블리로 `dotnet build` 오류 0·경고 0, 안드로이드 분기도 같음. `Handheld`는 참조 DLL에 없어 검사용 대역을 씀. **Unity 6000.7에서는 미확인** |
+| 에디터 스크립트(UiKitImport) | 미확인 | UnityEditor 참조 DLL을 구하지 못해, 쓰는 API 모양만 흉내 낸 대역으로 문법만 확인 |
+| 자원 이름 | 확인 | `UiKit.Sfx` 21개 이름, 코드가 부르는 아이콘·파티클·제목 그림이 모두 `Resources`에 있음 |
+| 시작 화면·미션·상자 배치 | 확인(시안) | 같은 수치로 720×1280, 720×1600(노치 60) 시안. 회색 연기 구름 → 점토 구름, 상자 뚜껑, 보상 줄 간격을 고침. **실제 Unity 화면·움직임은 미확인** |
+| 바람 소리 | 미확인 | 코드로 만든 잡음이라 들어 보지 못함 |
+| apply.ps1 -Update | 확인(제한적) | PowerShell 7.7.1: 예전 툴킷 + 사용자 수정이 있는 가짜 게임 폴더에서, 바뀐 3개만 백업 후 교체, 다시 실행 시 0개 |
 | 설정 화면 배치 | 확인(시안) | 같은 수치로 그린 720×1280 시안과 720×1080 + 글자 크게 시안. 시안에서 찾은 `·` 빠짐, 100일 때 숫자 가림, 빈 공간을 고침. **실제 Unity 화면은 미확인** |
 | 터치 입력(끌기·누르기) | 미확인 | OnGUI 마우스 이벤트로 구현. 실제 기기 확인 필요 |
-| apply.ps1 | 확인(제한적) | PowerShell 7.7.1에서 118개 복사, 다시 실행해도 중복 없음. Windows PowerShell 5.1은 미확인 |
+| apply.ps1 | 확인(제한적) | PowerShell 7.7.1에서 빈 폴더에 129개 복사, 다시 실행해도 중복 없음. Windows PowerShell 5.1은 미확인 |
 | 효과음 청취 | 미확인 | 소리를 들을 수 없음 |
 
 ## 7. 라이선스
 
 - Kenney 효과음·파티클: CC0 1.0
 - Jua, Black Han Sans: SIL Open Font License 1.1 (원문 `Resources/Fonts/OFL-*.txt`)
-- 아이콘·스크립트: 이 프로젝트에서 새로 만든 것
+- 아이콘·시작 화면 그림·스크립트: 이 프로젝트에서 새로 만든 것
