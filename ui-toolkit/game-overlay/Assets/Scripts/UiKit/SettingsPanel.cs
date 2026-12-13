@@ -156,9 +156,13 @@ namespace FlyManFly
 
             var track = new Rect(right - 300, y + 36, 210, 18);
             float shown = muted ? 0f : value;
+            // 손잡이 중심은 게이지 안쪽(양 끝에서 반지름만큼)만 오간다 → 0과 100에서도 게이지 밖으로 안 나간다
+            const float KnobR = 22f;
+            float travel = track.width - KnobR * 2f;
+            float knobX = track.x + KnobR + travel * shown;
             Round(track, CreamDark, 9);
-            if (shown > 0f) Round(new Rect(track.x, track.y, Mathf.Max(18f, track.width * shown), track.height), muted ? Off : Orange, 9);
-            var knob = new Rect(track.x + track.width * shown - 22, track.y - 13, 44, 44);
+            if (shown > 0f) Round(new Rect(track.x, track.y, knobX - track.x, track.height), muted ? Off : Orange, 9);
+            var knob = new Rect(knobX - KnobR, track.y - 13, KnobR * 2f, KnobR * 2f);
             Round(new Rect(knob.x, knob.y + 4, knob.width, knob.height), Hex("C95E12"), 22);
             Round(knob, Color.white, 22);
             Label(new Rect(right - 62, y + 26, 62, 38), Mathf.RoundToInt(shown * 100).ToString(), Mathf.RoundToInt(24 * ts), Ink, TextAnchor.MiddleRight, true);
@@ -169,7 +173,7 @@ namespace FlyManFly
             if (e.type == EventType.MouseDown && hit.Contains(e.mousePosition)) { dragging = id; e.Use(); }
             if (dragging == id && (e.type == EventType.MouseDown || e.type == EventType.MouseDrag || e.type == EventType.MouseUp))
             {
-                float v = Mathf.Clamp01((e.mousePosition.x - track.x) / track.width);
+                float v = Mathf.Clamp01((e.mousePosition.x - track.x - KnobR) / travel);
                 if (id == 0) GameSettings.SetBgm(v); else GameSettings.SetSfx(v);
                 if (e.type == EventType.MouseUp)
                 {

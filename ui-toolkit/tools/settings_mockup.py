@@ -36,8 +36,9 @@ def il(y, ic, text):
     lab(tx, y + 14, 330, 60, text, 28 * ts, Ink, 'l', True)
 def slider(y, ic, text, v):
     il(y, ic, text); tx = right - 300
-    rnd(tx, y + 36, 210, 18, CreamDark, 9); rnd(tx, y + 36, max(18, 210 * v), 18, Orange, 9)
-    kx = tx + 210 * v - 22; rnd(kx, y + 27, 44, 44, hexc("C95E12"), 22); rnd(kx, y + 23, 44, 44, (255, 255, 255), 22)
+    kc = tx + 22 + (210 - 44) * v  # 손잡이 중심은 게이지 안쪽만 오감
+    rnd(tx, y + 36, 210, 18, CreamDark, 9); rnd(tx, y + 36, kc - tx, 18, Orange, 9)
+    kx = kc - 22; rnd(kx, y + 27, 44, 44, hexc("C95E12"), 22); rnd(kx, y + 23, 44, 44, (255, 255, 255), 22)
     lab(right - 62, y + 26, 62, 38, str(round(v * 100)), 24 * ts, Ink, 'r', True)
 def toggle(y, ic, text, on):
     il(y, ic, text); x0 = right - 120
